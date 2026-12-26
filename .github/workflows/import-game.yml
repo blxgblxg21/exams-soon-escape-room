@@ -1,0 +1,30 @@
+name: Import game code
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact game code from Babylon Playground snippet
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          data = json.load(urllib.request.urlopen('https://snippet.babylonjs.com/A4IHQ8/1'))
+          payload = json.loads(data['jsonPayload'])
+          files = payload.get('files') or {}
+          code = files.get('index.js') or files.get('index.ts') or payload.get('code')
+          assert code and 'createScene' in code, 'game code not found'
+          header = '// EXAMS SOON: Escape Room - exact game code from https://playground.babylonjs.com/#A4IHQ8#1\n'
+          open('game.js', 'w', encoding='utf-8').write(header + code + '\n')
+          print('game.js bytes:', len(code))
+          PY
+      - name: Commit game.js
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add game.js
+          git commit -m 'Add exact game code from Babylon Playground (game.js)' || echo 'nothing to commit'
+          git push
